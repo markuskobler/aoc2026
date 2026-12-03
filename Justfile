@@ -25,6 +25,9 @@ run day input=("inputs/day" + day + ".txt"):
 test day:
     zig build -Dday={{ quote(day) }} test
 
+bench day input=("inputs/day" + day + ".txt"):
+    zig build -Dday={{ quote(day) }} bench -- {{ quote(input) }}
+
 # Set SESSION in .env to the value of your adventofcode.com session cookie.
 get-input day:
     printf 'Cookie: session=%s\n' "$SESSION" | curl -fsS --header @- \

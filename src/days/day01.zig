@@ -4,6 +4,43 @@ const std = @import("std");
 const Counts = [1000]u32;
 
 pub fn part1(_: std.mem.Allocator, input: []const u8) !u64 {
+    return product(&pickIds(.most, 3, try countIds(input)));
+}
+
+pub fn part2(_: std.mem.Allocator, input: []const u8) !u64 {
+    return product(&pickIds(.least, 3, try countIds(input)));
+}
+
+fn countIds(input: []const u8) !Counts {
+    if (isFixedWidth(input)) return countFixedWidth(input);
+    return countAnyWidth(input);
+}
+
+fn isFixedWidth(input: []const u8) bool {
+    if (input.len % 4 != 0) return false;
+    for (0..input.len / 4) |r| {
+        const record = input[r * 4 ..][0..4];
+        if (!std.ascii.isDigit(record[0]) or
+            !std.ascii.isDigit(record[1]) or
+            !std.ascii.isDigit(record[2]) or
+            record[3] != '\n') return false;
+    }
+    return true;
+}
+
+fn countFixedWidth(input: []const u8) Counts {
+    var counts = std.mem.zeroes(Counts);
+    for (0..input.len / 4) |r| {
+        const record = input[r * 4 ..][0..4];
+        const hundreds: u16 = record[0] - '0';
+        const tens: u16 = record[1] - '0';
+        const ones: u16 = record[2] - '0';
+        counts[hundreds * 100 + tens * 10 + ones] += 1;
+    }
+    return counts;
+}
+
+fn countAnyWidth(input: []const u8) !Counts {
     var counts = std.mem.zeroes(Counts);
     var lines = std.mem.tokenizeAny(u8, input, " \t\r\n");
     while (lines.next()) |line| {
@@ -11,41 +48,43 @@ pub fn part1(_: std.mem.Allocator, input: []const u8) !u64 {
         if (value >= counts.len) return error.InvalidValue;
         counts[value] += 1;
     }
-
-    const top = topN(3, &counts);
-    var product: u64 = 1;
-    for (top) |value| product *= value;
-    return product;
+    return counts;
 }
 
-pub fn part2(_: std.mem.Allocator, _: []const u8) !u64 {
-    return error.NotImplemented;
-}
+const Order = enum { most, least };
 
-fn topN(comptime n: usize, counts: *const Counts) [n]u16 {
-    comptime std.debug.assert(n > 0);
-    var best: [n]u16 = undefined;
-    var best_counts: [n]u32 = @splat(0);
-
-    for (counts, 0..) |count, value| {
-        var slot: usize = 0;
-        while (slot < n and count <= best_counts[slot]) slot += 1;
+fn pickIds(order: Order, comptime n: usize, counts: Counts) [n]u16 {
+    var ids: [n]u16 = undefined;
+    var len: usize = 0;
+    for (counts, 0..) |count, id| {
+        if (count == 0) continue;
+        var slot = len;
+        while (slot > 0 and ranksAhead(order, count, counts[ids[slot - 1]])) slot -= 1;
         if (slot == n) continue;
 
-        var j: usize = n - 1;
-        while (j > slot) : (j -= 1) {
-            best[j] = best[j - 1];
-            best_counts[j] = best_counts[j - 1];
-        }
-        best[slot] = @intCast(value);
-        best_counts[slot] = count;
+        if (len < n) len += 1;
+        std.mem.copyBackwards(u16, ids[slot + 1 .. len], ids[slot .. len - 1]);
+        ids[slot] = @intCast(id);
     }
+    std.debug.assert(len == n);
+    return ids;
+}
 
-    std.debug.assert(best_counts[n - 1] > 0);
-    return best;
+fn ranksAhead(order: Order, count: u32, other: u32) bool {
+    return switch (order) {
+        .most => count > other,
+        .least => count < other,
+    };
+}
+
+fn product(ids: []const u16) u64 {
+    var result: u64 = 1;
+    for (ids) |id| result *= id;
+    return result;
 }
 
 test "example" {
     const input = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
     try std.testing.expectEqual(186276, try part1(std.testing.allocator, input));
+    try std.testing.expectEqual(193050, try part2(std.testing.allocator, input));
 }
