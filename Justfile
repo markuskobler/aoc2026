@@ -7,9 +7,15 @@ create day:
     mkdir -p src/days
     cat > {{ quote("src/days/day" + day + ".zig") }} <<'ZIG'
     const std = @import("std");
-
-    pub fn solve(_: std.mem.Allocator, _: []const u8) !struct { part1: u64, part2: u64 } {
+    pub fn part1(_: std.mem.Allocator, _: []const u8) !u64 {
         return error.NotImplemented;
+    }
+    pub fn part2(_: std.mem.Allocator, _: []const u8) !u64 {
+        return error.NotImplemented;
+    }
+    test "example" {
+        const input = "";
+        try std.testing.expectEqual(0, try part1(std.testing.allocator, input));
     }
     ZIG
 

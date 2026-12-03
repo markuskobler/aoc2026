@@ -10,10 +10,15 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const input = try std.Io.Dir.cwd().readFileAlloc(init.io, args[1], allocator, .unlimited);
-    const answers = try solution.solve(allocator, input);
 
     var buffer: [1024]u8 = undefined;
     var stdout: std.Io.File.Writer = .init(.stdout(), init.io, &buffer);
-    try stdout.interface.print("Part 1: {any}\nPart 2: {any}\n", .{ answers.part1, answers.part2 });
+    try printPart(&stdout.interface, 1, solution.part1(allocator, input));
+    try printPart(&stdout.interface, 2, solution.part2(allocator, input));
     try stdout.interface.flush();
+}
+
+fn printPart(writer: *std.Io.Writer, part: u8, answer: anyerror!u64) !void {
+    const value = answer catch |err| return writer.print("Part {d}: {s}\n", .{ part, @errorName(err) });
+    try writer.print("Part {d}: {d}\n", .{ part, value });
 }
