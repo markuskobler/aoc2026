@@ -1,0 +1,5 @@
+/.env
+/inputs/*
+!/inputs/.gitkeep
+/.zig-cache/
+/zig-out/
